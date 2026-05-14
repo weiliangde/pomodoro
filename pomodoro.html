@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CYBERPUNK // 番茄钟</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Share+Tech+Mono&display=swap');
+
+  :root {
+    --cyan: #00f0ff;
+    --magenta: #ff00aa;
+    --yellow: #f5e600;
+    --green: #00ff66;
+    --dark: #06060f;
+    --panel: #0b0b1a;
+    --border: #1a1a3a;
+  }
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #040410;
+    font-family: 'Share Tech Mono', 'Courier New', monospace;
+    user-select: none;
+    -webkit-user-select: none;
+    overflow: hidden;
+  }
+
+  /* ---- blurred background image ---- */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: -20px;
+    background: url('123.jfif') center/cover no-repeat;
+    filter: blur(11px) brightness(0.3);
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* ---- scanline overlay ---- */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0, 0, 0, 0.06) 2px,
+      rgba(0, 0, 0, 0.06) 4px
+    );
+    z-index: 999;
+  }
+
+  .container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 36px;
+    padding: 48px 56px;
+    background: var(--panel);
+    border: 1px solid rgba(0, 240, 255, 0.15);
+    position: relative;
+    z-index: 1;
+    clip-path: polygon(
+      20px 0, 100% 0,
+      100% calc(100% - 20px), calc(100% - 20px) 100%,
+      0 100%, 0 20px
+    );
+    box-shadow:
+      0 0 40px rgba(0, 240, 255, 0.08),
+      inset 0 0 60px rgba(0, 240, 255, 0.03);
+  }
+
+  /* ---- corner accents ---- */
+  .container::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 40px; height: 1px;
+    background: var(--cyan);
+  }
+  .container::after {
+    content: '';
+    position: absolute;
+    bottom: 0; right: 0;
+    width: 40px; height: 1px;
+    background: var(--magenta);
+  }
+
+  h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: 8px;
+    color: var(--cyan);
+    text-shadow:
+      0 0 10px rgba(0, 240, 255, 0.6),
+      0 0 40px rgba(0, 240, 255, 0.3),
+      0 0 80px rgba(0, 240, 255, 0.15);
+    text-transform: uppercase;
+    animation: titlePulse 3s ease-in-out infinite;
+  }
+
+  @keyframes titlePulse {
+    0%, 100% { text-shadow: 0 0 10px rgba(0,240,255,0.6), 0 0 40px rgba(0,240,255,0.3), 0 0 80px rgba(0,240,255,0.15); }
+    50% { text-shadow: 0 0 20px rgba(0,240,255,0.8), 0 0 60px rgba(0,240,255,0.4), 0 0 100px rgba(0,240,255,0.2); }
+  }
+
+  /* ---- timer ring ---- */
+  .timer-wrapper {
+    position: relative;
+    width: 320px;
+    height: 320px;
+  }
+
+  .ring {
+    transform: rotate(-90deg);
+    width: 320px;
+    height: 320px;
+  }
+
+  .ring-bg {
+    fill: none;
+    stroke: #15152e;
+    stroke-width: 10;
+  }
+
+  .ring-progress {
+    fill: none;
+    stroke: var(--cyan);
+    stroke-width: 10;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.3s linear, stroke 0.5s ease;
+    filter: url(#neonGlow);
+  }
+
+  .ring-progress.break {
+    stroke: var(--magenta);
+  }
+
+  .time-display {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+  }
+
+  .time {
+    font-family: 'Share Tech Mono', 'Courier New', monospace;
+    font-size: 68px;
+    font-weight: 400;
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 6px;
+    text-shadow:
+      0 0 10px rgba(0, 240, 255, 0.7),
+      0 0 40px rgba(0, 240, 255, 0.3),
+      0 0 80px rgba(0, 240, 255, 0.1);
+    animation: textFlicker 4s linear infinite;
+  }
+
+  @keyframes textFlicker {
+    0%, 19.9%, 22%, 62%, 64%, 64.1%, 70%, 100% { opacity: 1; }
+    20%, 21.9% { opacity: 0.85; }
+    63%, 63.9% { opacity: 0.9; }
+  }
+
+  .phase-label {
+    font-family: 'Share Tech Mono', 'Courier New', monospace;
+    font-size: 14px;
+    color: var(--cyan);
+    margin-top: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    text-shadow: 0 0 8px rgba(0, 240, 255, 0.4);
+  }
+
+  .phase-label::before { content: '[ '; color: rgba(0,240,255,0.4); }
+  .phase-label::after { content: ' ]'; color: rgba(0,240,255,0.4); }
+
+  /* ---- controls ---- */
+  .controls {
+    display: flex;
+    gap: 20px;
+  }
+
+  .btn {
+    padding: 14px 42px;
+    border: none;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    transition: all 0.2s ease;
+    outline: none;
+    position: relative;
+  }
+
+  .btn:active {
+    transform: scale(0.95);
+  }
+
+  .btn-primary {
+    background: transparent;
+    color: var(--cyan);
+    border: 2px solid var(--cyan);
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+    text-shadow: 0 0 10px rgba(0,240,255,0.6);
+    box-shadow:
+      0 0 10px rgba(0, 240, 255, 0.2),
+      inset 0 0 10px rgba(0, 240, 255, 0.08);
+  }
+  .btn-primary:hover {
+    background: rgba(0, 240, 255, 0.1);
+    box-shadow:
+      0 0 20px rgba(0, 240, 255, 0.4),
+      0 0 40px rgba(0, 240, 255, 0.15),
+      inset 0 0 20px rgba(0, 240, 255, 0.12);
+  }
+
+  .btn-primary.break-mode {
+    color: var(--magenta);
+    border-color: var(--magenta);
+    text-shadow: 0 0 10px rgba(255, 0, 170, 0.6);
+    box-shadow:
+      0 0 10px rgba(255, 0, 170, 0.2),
+      inset 0 0 10px rgba(255, 0, 170, 0.08);
+  }
+  .btn-primary.break-mode:hover {
+    background: rgba(255, 0, 170, 0.1);
+    box-shadow:
+      0 0 20px rgba(255, 0, 170, 0.4),
+      0 0 40px rgba(255, 0, 170, 0.15),
+      inset 0 0 20px rgba(255, 0, 170, 0.12);
+  }
+
+  .btn-secondary {
+    background: transparent;
+    color: #6a6a8a;
+    border: 1px solid #2a2a40;
+    clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+    letter-spacing: 3px;
+  }
+  .btn-secondary:hover {
+    border-color: rgba(0, 240, 255, 0.4);
+    color: #9090b8;
+    text-shadow: 0 0 8px rgba(0, 240, 255, 0.3);
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.1);
+  }
+
+  /* ---- stats ---- */
+  .stats {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #5a5a78;
+    font-family: 'Share Tech Mono', 'Courier New', monospace;
+    font-size: 15px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .stats .count {
+    font-family: 'Orbitron', sans-serif;
+    color: var(--cyan);
+    font-weight: 900;
+    font-size: 26px;
+    text-shadow:
+      0 0 8px rgba(0, 240, 255, 0.5),
+      0 0 20px rgba(0, 240, 255, 0.2);
+  }
+
+  .stats.break-stats .count {
+    color: var(--magenta);
+    text-shadow:
+      0 0 8px rgba(255, 0, 170, 0.5),
+      0 0 20px rgba(255, 0, 170, 0.2);
+  }
+
+  /* ---- responsive ---- */
+  @media (max-width: 480px) {
+    .container {
+      padding: 32px 24px;
+      gap: 24px;
+      clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+    }
+    .timer-wrapper { width: 260px; height: 260px; }
+    .ring { width: 260px; height: 260px; }
+    .time { font-size: 52px; letter-spacing: 4px; }
+    h1 { font-size: 20px; letter-spacing: 5px; }
+    .btn { padding: 12px 28px; font-size: 12px; }
+    .controls { gap: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>番茄钟</h1>
+
+  <div class="timer-wrapper">
+    <svg class="ring" viewBox="0 0 320 320">
+      <defs>
+        <filter id="neonGlow">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur1"/>
+          <feGaussianBlur in="SourceGraphic" stdDeviation="8" result="blur2"/>
+          <feMerge>
+            <feMergeNode in="blur2"/>
+            <feMergeNode in="blur1"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+      </defs>
+      <circle class="ring-bg" cx="160" cy="160" r="140"/>
+      <circle class="ring-progress" id="progressRing" cx="160" cy="160" r="140"/>
+    </svg>
+    <div class="time-display">
+      <div class="time" id="timeDisplay">25:00</div>
+      <div class="phase-label" id="phaseLabel">准备工作</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-primary" id="btnStart">开始</button>
+    <button class="btn btn-secondary" id="btnReset">重置</button>
+  </div>
+
+  <div class="stats" id="stats">
+    已完成 <span class="count" id="completedCount">0</span> 个番茄
+  </div>
+</div>
+
+<script>
+const CIRCUMFERENCE = 2 * Math.PI * 140;
+
+const DURATIONS = {
+  WORK: 25 * 60,
+  SHORT_BREAK: 5 * 60,
+  LONG_BREAK: 15 * 60,
+};
+
+const PHASE_LABELS = {
+  WORK: '专注工作',
+  SHORT_BREAK: '短休息',
+  LONG_BREAK: '长休息',
+};
+
+let state = 'IDLE';        // IDLE | RUNNING | PAUSED
+let phase = 'WORK';        // WORK | SHORT_BREAK | LONG_BREAK
+let remaining = DURATIONS.WORK;
+let totalDuration = DURATIONS.WORK;
+let completedCount = 0;
+let workCount = 0;         // completed work sessions in current cycle
+let timerId = null;
+
+// DOM refs
+const timeDisplay = document.getElementById('timeDisplay');
+const phaseLabel = document.getElementById('phaseLabel');
+const progressRing = document.getElementById('progressRing');
+const btnStart = document.getElementById('btnStart');
+const btnReset = document.getElementById('btnReset');
+const completedCountEl = document.getElementById('completedCount');
+const statsEl = document.getElementById('stats');
+
+// Load persisted count
+try {
+  const saved = localStorage.getItem('pomodoro_count');
+  if (saved !== null) {
+    completedCount = parseInt(saved, 10) || 0;
+  }
+} catch (_) { /* localStorage unavailable */ }
+completedCountEl.textContent = completedCount;
+
+function formatTime(seconds) {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+}
+
+function updateDisplay() {
+  timeDisplay.textContent = formatTime(remaining);
+  document.title = formatTime(remaining) + ' // 番茄钟';
+  phaseLabel.textContent = PHASE_LABELS[phase];
+
+  const elapsed = totalDuration - remaining;
+  const offset = CIRCUMFERENCE * (elapsed / totalDuration);
+  progressRing.style.strokeDasharray = CIRCUMFERENCE;
+  progressRing.style.strokeDashoffset = offset;
+
+  if (state === 'IDLE') {
+    phaseLabel.textContent = '准备就绪';
+  }
+
+  const isBreak = phase === 'SHORT_BREAK' || phase === 'LONG_BREAK';
+  progressRing.classList.toggle('break', isBreak);
+  btnStart.classList.toggle('break-mode', isBreak);
+  statsEl.classList.toggle('break-stats', isBreak);
+}
+
+function updateButton() {
+  if (state === 'RUNNING') {
+    btnStart.textContent = '暂停';
+  } else if (state === 'PAUSED') {
+    btnStart.textContent = '继续';
+  } else {
+    btnStart.textContent = '开始';
+  }
+}
+
+function playBeep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const notes = [880, 660, 880, 660];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.3, ctx.currentTime + i * 0.2);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + i * 0.2 + 0.18);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + i * 0.2);
+      osc.stop(ctx.currentTime + i * 0.2 + 0.2);
+    });
+  } catch (_) { /* AudioContext unavailable */ }
+}
+
+function startTimer() {
+  if (timerId) clearInterval(timerId);
+  timerId = setInterval(() => {
+    remaining--;
+    updateDisplay();
+
+    if (remaining <= 0) {
+      onTimerEnd();
+    }
+  }, 1000);
+}
+
+function stopTimer() {
+  if (timerId) {
+    clearInterval(timerId);
+    timerId = null;
+  }
+}
+
+function onTimerEnd() {
+  stopTimer();
+  playBeep();
+
+  if (phase === 'WORK') {
+    workCount++;
+    completedCount++;
+    try { localStorage.setItem('pomodoro_count', completedCount); } catch (_) {}
+    completedCountEl.textContent = completedCount;
+
+    if (workCount % 4 === 0) {
+      phase = 'LONG_BREAK';
+      remaining = DURATIONS.LONG_BREAK;
+      totalDuration = DURATIONS.LONG_BREAK;
+    } else {
+      phase = 'SHORT_BREAK';
+      remaining = DURATIONS.SHORT_BREAK;
+      totalDuration = DURATIONS.SHORT_BREAK;
+    }
+  } else {
+    phase = 'WORK';
+    remaining = DURATIONS.WORK;
+    totalDuration = DURATIONS.WORK;
+  }
+
+  state = 'IDLE';
+  updateDisplay();
+  updateButton();
+}
+
+function onStartClick() {
+  if (state === 'IDLE') {
+    state = 'RUNNING';
+    if (remaining === 0 || remaining === totalDuration) {
+      // fresh start
+    }
+    startTimer();
+  } else if (state === 'RUNNING') {
+    state = 'PAUSED';
+    stopTimer();
+  } else if (state === 'PAUSED') {
+    state = 'RUNNING';
+    startTimer();
+  }
+  updateButton();
+  updateDisplay();
+}
+
+function onResetClick() {
+  stopTimer();
+  state = 'IDLE';
+  phase = 'WORK';
+  remaining = DURATIONS.WORK;
+  totalDuration = DURATIONS.WORK;
+  workCount = 0;
+  updateDisplay();
+  updateButton();
+}
+
+btnStart.addEventListener('click', onStartClick);
+btnReset.addEventListener('click', onResetClick);
+
+// Init
+updateDisplay();
+updateButton();
+</script>
+</body>
+</html>
